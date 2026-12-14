@@ -1,0 +1,14 @@
+src/Progenitor.Bootstrap/PromoteSequence.cs
+src/Progenitor.Bootstrap/SelfUpdate.cs
+src/Progenitor.Core/Install/ClientUpdateInputs.cs
+src/Progenitor.Core/Install/HotLoadExecutor.cs
+src/Progenitor.Core/Install/HotLoadTrust.cs
+src/Progenitor.Core/Install/HotUnloadQualification.cs
+src/Progenitor.Core/Install/InstallPlanner.cs
+src/Progenitor.Core/Install/RemoteInstallBridgeOps.cs
+src/Progenitor.Core/Install/SelfUpdateHeld.cs
+src/Progenitor.Core/Install/ServerAutoUpdateTestBridge.cs
+src/Progenitor.Core/Install/UpdateStartChecks.cs
+src/Progenitor.Core/SelfUpdate/BootHealth.cs
+src/Progenitor.Core/Ui/AutoUpdateTestBridge.cs
+src/Progenitor.Core/Ui/ReloadFolderPlugins.cs
