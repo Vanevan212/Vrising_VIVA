@@ -228,19 +228,36 @@ public partial class MainWindow : Window
             string parent = RuntimeParent;
             string folder = await runtime.PrepareAsync(source, parent, profile, progress, token);
             token.ThrowIfCancellationRequested();
+            string log = Path.Combine(folder, "BepInEx", "LogOutput.log");
+            DateTime previousWrite = File.GetLastWriteTimeUtc(log);
             var process = runtime.Launch(source, folder);
             playing = true;
-            _ = WatchGameAsync(process, parent);
-            return "V Rising iniciado. A primeira abertura pode levar alguns minutos.";
+            _ = WatchGameAsync(process, parent, log, previousWrite);
+            return "V Rising iniciado. Aguardando o Progenitor carregar…";
         });
     }
 
-    private async Task WatchGameAsync(Process process, string parent)
+    private async Task WatchGameAsync(Process process, string parent, string log, DateTime previousWrite)
     {
         try
         {
             using (process)
+            {
+                var startup = Stopwatch.StartNew();
+                bool initialized = false;
+                while (!process.HasExited && startup.Elapsed < TimeSpan.FromSeconds(90))
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2));
+                    if (!HasClientStartup(log, previousWrite))
+                        continue;
+                    initialized = true;
+                    Status.Text = "Progenitor e BepInEx carregados. Você pode entrar no servidor.";
+                    break;
+                }
+                if (!process.HasExited && !initialized)
+                    Status.Text = "O Progenitor ainda não confirmou a inicialização. Confira o log do jogo.";
                 await process.WaitForExitAsync();
+            }
             await runtime.RecoverLaunchAsync(parent);
         }
         catch (Exception error) { Status.Text = error.Message; }
@@ -249,6 +266,27 @@ public partial class MainWindow : Window
             playing = false;
             Refresh();
         }
+    }
+
+    private static bool HasClientStartup(string log, DateTime previousWrite)
+    {
+        if (File.GetLastWriteTimeUtc(log) <= previousWrite)
+            return false;
+        try
+        {
+            using var reader = new StreamReader(File.Open(log, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete));
+            bool progenitor = false;
+            while (reader.ReadLine() is { } line)
+            {
+                progenitor |= line.Contains(":Progenitor] Progenitor ", StringComparison.Ordinal) &&
+                    line.EndsWith(" loaded in client process.", StringComparison.Ordinal);
+                if (line.Contains("Chainloader startup complete", StringComparison.Ordinal))
+                    return progenitor;
+            }
+        }
+        catch (IOException) { }
+        return false;
     }
 
     private async Task RunAsync(Func<IProgress<LauncherProgress>, CancellationToken, Task<string>> action)

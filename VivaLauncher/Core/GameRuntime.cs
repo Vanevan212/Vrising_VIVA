@@ -149,6 +149,9 @@ public sealed class GameRuntime(Func<string, long>? freeSpace = null, Func<bool>
             WorkingDirectory = runtime,
             UseShellExecute = false
         };
+        // Doorstop uses these process-local markers to disable or skip initialization.
+        start.Environment.Remove("DOORSTOP_DISABLE");
+        start.Environment.Remove("DOORSTOP_INITIALIZED");
         start.Environment["SteamAppId"] = SteamGame.AppId;
         start.Environment["SteamGameId"] = SteamGame.AppId;
         start.Environment["BEPINEX_PRELOADER_LOG"] = Path.Combine(runtime, "preloader.log");
